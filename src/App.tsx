@@ -134,6 +134,12 @@ export default function App() {
   // Track if mood-based reorder tagline is active
   const [moodSortedReason, setMoodSortedReason] = useState<string | null>(null);
 
+  // Task detail description sheet states
+  const [detailSheetOpen, setDetailSheetOpen] = useState(false);
+  const [selectedTaskForDetail, setSelectedTaskForDetail] = useState<Task | null>(null);
+  const [taskTips, setTaskTips] = useState<{ explanation: string; tips: string[] } | null>(null);
+  const [loadingTips, setLoadingTips] = useState(false);
+
   // Sync newTaskDate when add sheet is opened or selectedDate changes
   useEffect(() => {
     if (addSheetOpen) {
@@ -317,6 +323,46 @@ export default function App() {
     } finally {
       setLoadingReport(false);
     }
+  };
+
+  // Fetch AI task tips & explanation
+  const fetchTaskTips = async (task: Task) => {
+    setLoadingTips(true);
+    setTaskTips(null);
+    try {
+      const res = await fetch("/api/gemini/task-tips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          taskName: task.name,
+          category: task.category,
+          urgency: task.urgency,
+          pushedCount: task.pushedCount || 0
+        })
+      });
+      const data = await res.json();
+      setTaskTips({
+        explanation: data.explanation,
+        tips: data.tips || []
+      });
+    } catch (e) {
+      setTaskTips({
+        explanation: `This task is classified under "${task.category || "General"}". Completing it will help keep your schedule clear.`,
+        tips: [
+          "Minimize external friction: Close unrelated tabs and put your phone on 'Do Not Disturb' mode.",
+          "Micro-commit: Promise yourself to work on it for just 5 minutes. Often, getting started is the hardest barrier.",
+          (task.pushedCount || 0) > 0 ? "You've postponed this task before. Try doing a very minor 1-minute subtask first to build momentum." : "Align your focus blocks with your natural peak energy times today."
+        ]
+      });
+    } finally {
+      setLoadingTips(false);
+    }
+  };
+
+  const handleOpenTaskDetail = (task: Task) => {
+    setSelectedTaskForDetail(task);
+    setDetailSheetOpen(true);
+    fetchTaskTips(task);
   };
 
   // Handle Mood reordering logic
@@ -826,10 +872,7 @@ export default function App() {
                   {tasks.filter(t => !t.completed && t.date <= new Date().toISOString().split("T")[0]).slice(0, 1).map((task) => (
                     <div 
                       key={task.id}
-                      onClick={() => {
-                        setFocusTask(task);
-                        setCurrentScreen("focus");
-                      }}
+                      onClick={() => handleOpenTaskDetail(task)}
                       className="bg-white p-3 rounded-2xl border border-slate-100 hover:border-indigo-200 hover:shadow-xs transition-all flex items-center justify-between cursor-pointer group"
                     >
                       <div className="flex items-center gap-2.5">
@@ -962,8 +1005,8 @@ export default function App() {
                                 >
                                   {task.completed && <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />}
                                 </button>
-                                <div className="truncate">
-                                  <span className="text-[11px] font-semibold text-slate-800 block truncate">{task.name}</span>
+                                <div className="truncate flex-1 cursor-pointer group/title" onClick={() => handleOpenTaskDetail(task)}>
+                                  <span className="text-[11px] font-semibold text-slate-800 block truncate group-hover/title:text-indigo-600 transition-colors">{task.name}</span>
                                   <div className="flex items-center gap-1.5">
                                     <span className="bg-rose-100 text-rose-800 text-[8px] font-bold px-1.5 py-0.25 rounded-full">Pushed {task.pushedCount}×</span>
                                     <span className="text-[9px] text-slate-400">{task.time}</span>
@@ -1008,8 +1051,8 @@ export default function App() {
                                 >
                                   {task.completed && <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />}
                                 </button>
-                                <div className="truncate">
-                                  <span className="text-[11px] font-medium text-slate-800 block truncate">{task.name}</span>
+                                <div className="truncate flex-1 cursor-pointer group/title" onClick={() => handleOpenTaskDetail(task)}>
+                                  <span className="text-[11px] font-medium text-slate-800 block truncate group-hover/title:text-indigo-600 transition-colors">{task.name}</span>
                                   <div className="flex items-center gap-1.5">
                                     <div className="w-1.5 h-1.5 rounded-full bg-rose-500"></div>
                                     <span className="text-[9px] text-slate-400">{task.time}</span>
@@ -1055,8 +1098,8 @@ export default function App() {
                                 >
                                   {task.completed && <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />}
                                 </button>
-                                <div className="truncate">
-                                  <span className="text-[11px] font-medium text-slate-800 block truncate">{task.name}</span>
+                                <div className="truncate flex-1 cursor-pointer group/title" onClick={() => handleOpenTaskDetail(task)}>
+                                  <span className="text-[11px] font-medium text-slate-800 block truncate group-hover/title:text-indigo-600 transition-colors">{task.name}</span>
                                   <div className="flex items-center gap-1.5">
                                     <div className="w-1.5 h-1.5 rounded-full bg-amber-400"></div>
                                     <span className="text-[9px] text-slate-400">{task.time}</span>
@@ -1102,8 +1145,8 @@ export default function App() {
                                 >
                                   <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                                 </button>
-                                <div className="truncate">
-                                  <span className="text-[11px] font-medium text-slate-500 line-through block truncate">{task.name}</span>
+                                <div className="truncate flex-1 cursor-pointer group/title" onClick={() => handleOpenTaskDetail(task)}>
+                                  <span className="text-[11px] font-medium text-slate-500 line-through block truncate group-hover/title:text-indigo-600 transition-colors">{task.name}</span>
                                   <div className="flex items-center gap-1 mt-0.5">
                                     <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
                                     <span className="text-[9px] text-slate-400">Done</span>
@@ -1935,6 +1978,200 @@ export default function App() {
                     Confirm & Schedule Task
                   </button>
                 </form>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+
+        {/* TASK DETAIL & INSIGHTS BOTTOM SHEET */}
+        <AnimatePresence>
+          {detailSheetOpen && selectedTaskForDetail && (
+            <>
+              {/* Overlay background */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.4 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setDetailSheetOpen(false)}
+                className="absolute inset-0 bg-black/50 z-45"
+              />
+              {/* Bottom Sheet container */}
+              <motion.div
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", damping: 25, stiffness: 220 }}
+                className="absolute bottom-0 left-0 right-0 max-h-[92%] bg-white rounded-t-[32px] z-50 p-5 shadow-2xl border-t border-slate-100 flex flex-col space-y-4 overflow-y-auto"
+              >
+                {/* Drag Handle Bar */}
+                <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto shrink-0" />
+                
+                {/* Header Title */}
+                <div className="flex justify-between items-center shrink-0">
+                  <span className="text-[10px] font-bold text-indigo-500 tracking-wider uppercase">Task Analysis</span>
+                  <button 
+                    onClick={() => setDetailSheetOpen(false)} 
+                    className="p-1 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                {/* Task Details */}
+                <div className="space-y-3">
+                  {/* Task Name */}
+                  <h2 className="text-sm font-bold text-slate-800 leading-snug">
+                    {selectedTaskForDetail.name}
+                  </h2>
+
+                  {/* Badges and meta info */}
+                  <div className="flex flex-wrap gap-2 items-center">
+                    {/* Category */}
+                    <span className="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full">
+                      {selectedTaskForDetail.category || "General"}
+                    </span>
+
+                    {/* Urgency */}
+                    <span className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1 ${
+                      selectedTaskForDetail.urgency === "Urgent" 
+                        ? "bg-rose-50 text-rose-600 border border-rose-100" 
+                        : "bg-amber-50 text-amber-600 border border-amber-100"
+                    }`}>
+                      <div className={`w-1.5 h-1.5 rounded-full ${selectedTaskForDetail.urgency === "Urgent" ? "bg-rose-500" : "bg-amber-400"}`} />
+                      {selectedTaskForDetail.urgency}
+                    </span>
+
+                    {/* Completion status */}
+                    <button
+                      onClick={() => {
+                        toggleTaskCompleted(selectedTaskForDetail.id);
+                        setSelectedTaskForDetail(prev => prev ? { ...prev, completed: !prev.completed } : null);
+                      }}
+                      className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1 cursor-pointer transition-colors border ${
+                        selectedTaskForDetail.completed
+                          ? "bg-emerald-50 text-emerald-600 border-emerald-200"
+                          : "bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      <CheckCircle size={10} className={selectedTaskForDetail.completed ? "text-emerald-500" : "text-slate-400"} />
+                      <span>{selectedTaskForDetail.completed ? "Completed" : "Mark Done"}</span>
+                    </button>
+                  </div>
+
+                  {/* Scheduled Details Row */}
+                  <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-2xl border border-slate-100/50">
+                    <div className="flex items-center gap-2 text-slate-600">
+                      <Calendar size={13} className="text-slate-400 shrink-0" />
+                      <div>
+                        <p className="text-[8px] text-slate-400 font-bold uppercase tracking-wider">Scheduled Date</p>
+                        <p className="text-[10px] font-medium text-slate-700">{selectedTaskForDetail.date}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 text-slate-600">
+                      <Clock size={13} className="text-slate-400 shrink-0" />
+                      <div>
+                        <p className="text-[8px] text-slate-400 font-bold uppercase tracking-wider">Scheduled Time</p>
+                        <p className="text-[10px] font-medium text-slate-700">{selectedTaskForDetail.time}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Procrastination Warning */}
+                  {selectedTaskForDetail.pushedCount > 0 && (
+                    <div className="p-3 bg-rose-50 border border-rose-100 rounded-2xl flex items-start gap-2 text-[10px] text-rose-800">
+                      <AlertTriangle size={13} className="text-rose-500 shrink-0 mt-0.5" />
+                      <div>
+                        <span className="font-bold block">Rescheduling Warning</span>
+                        This task has been postponed <span className="font-bold underline">{selectedTaskForDetail.pushedCount} times</span>. Focus on completing it now to protect your productivity momentum!
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* AI Explanation and Tips panel */}
+                <div className="bg-slate-50 border border-indigo-100 p-4 rounded-2xl space-y-3 relative overflow-hidden">
+                  <div className="flex justify-between items-center">
+                    <div className="flex items-center gap-1.5">
+                      <Sparkles size={13} className="text-indigo-500 shrink-0" />
+                      <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">AI Coach Plan & Tips</span>
+                    </div>
+                    {loadingTips && <RotateCw size={12} className="animate-spin text-indigo-400" />}
+                  </div>
+
+                  {loadingTips ? (
+                    <div className="space-y-2 py-2">
+                      <div className="h-3 bg-indigo-100/60 rounded-full animate-pulse w-5/6" />
+                      <div className="h-3 bg-indigo-100/60 rounded-full animate-pulse w-full" />
+                      <div className="h-3 bg-indigo-100/60 rounded-full animate-pulse w-4/5" />
+                    </div>
+                  ) : taskTips ? (
+                    <div className="space-y-3">
+                      <p className="text-[11.5px] text-slate-600 leading-relaxed font-light italic">
+                        "{taskTips.explanation}"
+                      </p>
+                      <div className="space-y-1.5">
+                        <p className="text-[9px] font-bold text-indigo-500 uppercase tracking-widest">Actionable Tips</p>
+                        <ul className="space-y-1.5">
+                          {taskTips.tips.map((tip, idx) => (
+                            <li key={idx} className="text-[10.5px] text-slate-600 leading-relaxed flex items-start gap-1.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0 mt-1.5" />
+                              <span>{tip}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-[10px] text-slate-400">Failed to load focus insights. Check your internet connection.</p>
+                  )}
+                </div>
+
+                {/* Primary Actions Row */}
+                <div className="pt-2 space-y-2 shrink-0 font-sans">
+                  <div className="flex gap-2">
+                    {/* Focus timer button */}
+                    {!selectedTaskForDetail.completed && (
+                      <button
+                        onClick={() => {
+                          setFocusTask(selectedTaskForDetail);
+                          setCurrentScreen("focus");
+                          setDetailSheetOpen(false);
+                        }}
+                        className="flex-1 py-2.5 bg-slate-900 hover:bg-black text-white text-xs font-bold rounded-full shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 text-center"
+                      >
+                        <Clock size={13} />
+                        <span>Focus Now</span>
+                      </button>
+                    )}
+
+                    {/* Push tomorrow button */}
+                    {!selectedTaskForDetail.completed && (
+                      <button
+                        onClick={() => {
+                          pushTaskTomorrow(selectedTaskForDetail.id);
+                          setDetailSheetOpen(false);
+                        }}
+                        className="flex-1 py-2.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-full border border-slate-200 shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 text-center"
+                      >
+                        <History size={13} className="text-slate-400" />
+                        <span>Push tomorrow</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Option to Delete task - Red accent, prominent */}
+                  <button
+                    onClick={() => {
+                      deleteTask(selectedTaskForDetail.id);
+                      setDetailSheetOpen(false);
+                    }}
+                    className="w-full py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-full border border-rose-200/60 transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 text-center"
+                  >
+                    <Trash2 size={13} />
+                    <span>Delete Task</span>
+                  </button>
+                </div>
+
               </motion.div>
             </>
           )}

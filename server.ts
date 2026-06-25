@@ -86,6 +86,68 @@ app.post("/api/gemini/insight", async (req, res) => {
   }
 });
 
+// 1b. AI task tips and explanation endpoint
+app.post("/api/gemini/task-tips", async (req, res) => {
+  const { taskName, category, urgency, pushedCount } = req.body;
+  const apiKey = process.env.GEMINI_API_KEY;
+
+  if (!apiKey) {
+    return res.json({
+      explanation: `This task is classified under "${category || "General"}". Completing it will help keep your schedule clear.`,
+      tips: [
+        "Minimize external friction: Close unrelated tabs and put your phone on 'Do Not Disturb' mode.",
+        "Micro-commit: Promise yourself to work on it for just 5 minutes. Often, getting started is the hardest barrier.",
+        pushedCount > 0 ? "You've postponed this task before. Try doing a very minor 1-minute subtask first to build momentum." : "Align your focus blocks with your natural peak energy times today."
+      ]
+    });
+  }
+
+  try {
+    const response = await generateContentWithFallback({
+      defaultModel: "gemini-3.5-flash",
+      contents: `You are an expert personal productivity coach. The user has a task: "${taskName}"
+Category: ${category || "General"}
+Urgency level: ${urgency || "Later Today"}
+Number of times rescheduled/pushed: ${pushedCount || 0}
+
+Provide a short productivity advice and focus tips.
+Output ONLY a valid JSON object matching this schema:
+{
+  "explanation": "A concise single-sentence explanation of why/how to focus on this task type.",
+  "tips": [
+    "Short tip 1 on tackling this efficiently.",
+    "Short tip 2 on defeating distraction.",
+    "Short tip 3 customized to the task category/urgency."
+  ]
+}
+Do not write any backticks, markdown, or other text outside the JSON object.`,
+      config: {
+        responseMimeType: "application/json",
+      }
+    });
+
+    const data = JSON.parse(response.text?.trim() || "{}");
+    res.json({
+      explanation: data.explanation || `Focus your energy on completing "${taskName}".`,
+      tips: data.tips || [
+        "Create a distraction-free work zone.",
+        "Deconstruct the tasks into microscopic steps.",
+        "Set a short timer to maintain momentum."
+      ]
+    });
+  } catch (error) {
+    console.error("Gemini task-tips error:", error);
+    res.json({
+      explanation: `Completing "${taskName}" is important to maintain your daily focus momentum.`,
+      tips: [
+        "Eliminate digital distractions by putting devices on silent.",
+        "Set a 25-minute Pomodoro timer and commit to continuous progress.",
+        "Take a short walk or stretch before starting to reset your mind."
+      ]
+    });
+  }
+});
+
 // 2. Autopilot suggestions endpoint
 app.post("/api/gemini/autopilot-suggestions", async (req, res) => {
   const { tasks } = req.body;
