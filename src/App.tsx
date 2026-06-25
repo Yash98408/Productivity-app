@@ -24,7 +24,8 @@ import {
   AlertTriangle,
   RotateCw,
   CheckCircle,
-  Award
+  Award,
+  Info
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { Task, Habit, AutopilotSuggestion, Mood, AppState } from "./types";
@@ -139,6 +140,97 @@ export default function App() {
   const [selectedTaskForDetail, setSelectedTaskForDetail] = useState<Task | null>(null);
   const [taskTips, setTaskTips] = useState<{ explanation: string; tips: string[] } | null>(null);
   const [loadingTips, setLoadingTips] = useState(false);
+
+  // AI Feature explanations state
+  const [aiFeatureSheetOpen, setAiFeatureSheetOpen] = useState(false);
+  const [selectedAIFeature, setSelectedAIFeature] = useState<{
+    id: string;
+    name: string;
+    tagline: string;
+    description: string;
+    howItWorks: string;
+    benefits: string[];
+  } | null>(null);
+
+  const AI_FEATURES = {
+    autopilot: {
+      id: "autopilot",
+      name: "Autopilot Companion",
+      tagline: "Intelligent delegation & planning recommendations",
+      description: "Autopilot acts as your intelligent co-pilot. It scans your pending and high-priority tasks to identify opportunities where you can delegate, reschedule, or bundle activities to optimize your day.",
+      howItWorks: "Using the Gemini LLM with your real-time schedule context, it suggests concrete focus blocks, messaging ideas, or time-saving adjustments that you can approve and schedule with a single tap.",
+      benefits: [
+        "Eliminates decision fatigue during peak productivity blocks.",
+        "Converts passive planning lists into active, time-bound tasks.",
+        "Reduces manual scheduling overhead."
+      ]
+    },
+    procrastination: {
+      id: "procrastination",
+      name: "Procrastination Guard",
+      tagline: "Combat and break chronic postponement",
+      description: "When tasks are repeatedly postponed, they create cognitive debt. Procrastination Guard automatically intercepts tasks that you've rescheduled or pushed 3 or more times, highlighting them to break the avoidance loop.",
+      howItWorks: "Every time you click 'Push Tomorrow', the system increments the task's pushed counter. When this counter hits 3+, Procrastination Guard triggers a safety banner and adds visual warnings on your task lists.",
+      benefits: [
+        "Calls direct, non-judgmental attention to task avoidance behavior.",
+        "Prompts specialized micro-commitments to lower the barrier to entry.",
+        "Helps you decide whether to aggressively tackle, simplify, or delete stale items."
+      ]
+    },
+    reversePlanner: {
+      id: "reversePlanner",
+      name: "Deadline Reverse-Planner",
+      tagline: "Deconstruct intimidating goals into micro-milestones",
+      description: "Large projects with vague deadlines often lead to freeze responses. The reverse-planner breaks down high-level, scary final objectives into exactly 3 low-friction micro-actions to start immediately.",
+      howItWorks: "Input your ultimate goal. The AI-powered reverse-planner consults Gemini to generate a highly sequenced, manageable 3-step action roadmap, inserting the items directly into today's timeline.",
+      benefits: [
+        "Replaces progress paralysis with immediate momentum.",
+        "Produces highly realistic, bite-sized tasks tailored to your specific goal.",
+        "Ensures you make daily headway on major projects without burning out."
+      ]
+    },
+    moodReordering: {
+      id: "moodReordering",
+      name: "Mood-Based Reordering",
+      tagline: "Sync task complexity with your biological energy state",
+      description: "Rigid calendars fail when your human energy fluctuates. Mood-Based Reordering is an dynamic sorting system that reorganizes your tasks to complement how you feel at this exact moment.",
+      howItWorks: "Select a check-in mood. The AI or heuristic categorizes and prioritizes tasks accordingly:\n• Low Energy: Bubbles up lightweight, administrative, or shallow tasks (like checking emails) so you build momentum without exhaustion.\n• Focused: Prioritizes deep-work blocks, writing tasks, and complex problem solving.\n• Stressed: Pinpoints quick wins and schedules mandatory calming focus segments.\n• Okay: Standard, balanced view of your urgent and standard tasks.",
+      benefits: [
+        "Minimizes biological friction and energy mismatch.",
+        "Fosters sustainable productivity without forcing cognitive overload.",
+        "Ensures low-energy days are still highly organized and productive."
+      ]
+    },
+    nudges: {
+      id: "nudges",
+      name: "AI Insight Nudges",
+      tagline: "Context-aware personal motivation & coaching",
+      description: "A dynamic coaching banner on your home dashboard providing timely advice and highly customized encouragement based on your active workload and emotional check-in.",
+      howItWorks: "Whenever your schedule or mood changes, Gemini synthesizes your current metadata (active mood, pending tasks, rescheduling history) to generate a customized, single-sentence coaching insight.",
+      benefits: [
+        "Offers continuous, empathetic workspace motivation.",
+        "Provides personalized coaching instead of static, pre-written quotes.",
+        "Shifts organically to reflect how your actual day is unfolding."
+      ]
+    },
+    focusReport: {
+      id: "focusReport",
+      name: "Focus Report & Analytics",
+      tagline: "Weekly performance analysis & focus scores",
+      description: "Get a comprehensive breakdown of your productivity patterns, completed tasks, habit consistency, and areas for improvement compiled by your AI Coach.",
+      howItWorks: "The tool aggregates task statuses, habit completion rates, and focus timer durations to generate a high-level summary and actionable performance recommendations.",
+      benefits: [
+        "Provides clear visibility into your weekly accomplishment rate.",
+        "Delivers personalized insights based on your actual focus hours.",
+        "Helps you set and track sustainable productivity goals."
+      ]
+    }
+  };
+
+  const handleOpenAIFeatureDetail = (featureKey: keyof typeof AI_FEATURES) => {
+    setSelectedAIFeature(AI_FEATURES[featureKey]);
+    setAiFeatureSheetOpen(true);
+  };
 
   // Sync newTaskDate when add sheet is opened or selectedDate changes
   useEffect(() => {
@@ -806,7 +898,13 @@ export default function App() {
                 {/* Mood Selector Row */}
                 <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-xs space-y-2">
                   <div className="flex justify-between items-center">
-                    <p className="text-xs font-semibold text-slate-600">Current Mood Check-in</p>
+                    <button 
+                      onClick={() => handleOpenAIFeatureDetail("moodReordering")}
+                      className="text-xs font-semibold text-slate-600 flex items-center gap-1 hover:text-indigo-600 transition-colors cursor-pointer group"
+                    >
+                      <span>Current Mood Check-in</span>
+                      <Info size={11} className="text-slate-400 group-hover:text-indigo-500 transition-colors" />
+                    </button>
                     {currentMood && (
                       <button 
                         onClick={() => handleMoodSelect(null)}
@@ -855,10 +953,16 @@ export default function App() {
                     <Brain size={120} />
                   </div>
                   <div className="flex justify-between items-start">
-                    <div className="flex items-center gap-1.5 bg-white/10 px-2 py-0.5 rounded-full mb-2">
+                    <button 
+                      onClick={() => handleOpenAIFeatureDetail("nudges")}
+                      className="flex items-center gap-1 bg-white/10 hover:bg-white/20 transition-all px-2.5 py-0.5 rounded-full mb-2 cursor-pointer group text-left"
+                    >
                       <Brain size={11} className="text-indigo-100" />
-                      <span className="text-[9px] uppercase tracking-wider font-semibold text-indigo-50">AI Insight Companion</span>
-                    </div>
+                      <span className="text-[9px] uppercase tracking-wider font-semibold text-indigo-50 flex items-center gap-0.5">
+                        AI Insight Companion
+                        <Info size={10} className="text-indigo-200 group-hover:text-white transition-colors" />
+                      </span>
+                    </button>
                     {loadingInsight && <RotateCw size={12} className="animate-spin text-indigo-200" />}
                   </div>
                   <p className="text-xs leading-relaxed font-light mt-1">
@@ -1191,15 +1295,21 @@ export default function App() {
               >
                 {/* Mode Toggle Capsule */}
                 <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-xs flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600">
+                  <button
+                    onClick={() => handleOpenAIFeatureDetail("autopilot")}
+                    className="flex items-center gap-2 text-left group hover:opacity-85 transition-opacity cursor-pointer"
+                  >
+                    <div className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600 group-hover:bg-indigo-100 transition-colors">
                       <Brain size={16} />
                     </div>
                     <div>
-                      <h3 className="text-xs font-bold text-slate-800">Autopilot Companion</h3>
+                      <h3 className="text-xs font-bold text-slate-800 flex items-center gap-1">
+                        <span>Autopilot Companion</span>
+                        <Info size={11} className="text-slate-400 group-hover:text-indigo-500 transition-colors" />
+                      </h3>
                       <p className="text-[9px] text-slate-400">Delegate planning suggestions</p>
                     </div>
-                  </div>
+                  </button>
                   <button
                     onClick={() => {
                       setAutopilotEnabled(!autopilotEnabled);
@@ -1218,10 +1328,16 @@ export default function App() {
                   <p className="text-[10px] font-semibold text-slate-400 tracking-wider uppercase">Active AI Protocols</p>
                   
                   <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-xs font-medium text-slate-700 block">Procrastination guard</span>
+                    <button
+                      onClick={() => handleOpenAIFeatureDetail("procrastination")}
+                      className="text-left group cursor-pointer"
+                    >
+                      <span className="text-xs font-medium text-slate-700 flex items-center gap-1 group-hover:text-indigo-600 transition-colors">
+                        <span>Procrastination guard</span>
+                        <Info size={10} className="text-slate-400 group-hover:text-indigo-500 transition-colors" />
+                      </span>
                       <span className="text-[9px] text-slate-400 block">Flags repeated delays automatically</span>
-                    </div>
+                    </button>
                     <button
                       onClick={() => {
                         setProcrastinationGuardEnabled(!procrastinationGuardEnabled);
@@ -1236,10 +1352,16 @@ export default function App() {
                   </div>
 
                   <div className="flex items-center justify-between border-t border-slate-100 pt-2.5">
-                    <div>
-                      <span className="text-xs font-medium text-slate-700 block">Deadline reverse-planner</span>
+                    <button
+                      onClick={() => handleOpenAIFeatureDetail("reversePlanner")}
+                      className="text-left group cursor-pointer"
+                    >
+                      <span className="text-xs font-medium text-slate-700 flex items-center gap-1 group-hover:text-indigo-600 transition-colors">
+                        <span>Deadline reverse-planner</span>
+                        <Info size={10} className="text-slate-400 group-hover:text-indigo-500 transition-colors" />
+                      </span>
                       <span className="text-[9px] text-slate-400 block">AI micro-task split protocol</span>
-                    </div>
+                    </button>
                     <button
                       onClick={() => {
                         setDeadlinePlannerEnabled(!deadlinePlannerEnabled);
@@ -1779,38 +1901,56 @@ export default function App() {
                   <div className="space-y-1">
                     <p className="text-[10px] font-bold text-slate-400 tracking-wider uppercase px-2 mb-1.5">AI Features & Utilities</p>
                     
-                    <div className="py-1 px-2.5 flex items-center justify-between text-xs font-semibold text-slate-600">
+                    <button
+                      onClick={() => handleOpenAIFeatureDetail("autopilot")}
+                      className="w-full py-1.5 px-2.5 rounded-xl flex items-center justify-between text-xs font-semibold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-colors cursor-pointer group text-left"
+                    >
                       <span className="flex items-center gap-2">
-                        <Brain size={13} />
+                        <Brain size={13} className="text-indigo-500" />
                         <span>Autopilot (New)</span>
                       </span>
                       <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
-                    </div>
+                    </button>
 
-                    <div className="py-1 px-2.5 flex items-center justify-between text-xs font-semibold text-slate-600">
+                    <button
+                      onClick={() => handleOpenAIFeatureDetail("moodReordering")}
+                      className="w-full py-1.5 px-2.5 rounded-xl flex items-center justify-between text-xs font-semibold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-colors cursor-pointer group text-left"
+                    >
                       <span className="flex items-center gap-2">
-                        <Zap size={13} />
+                        <Zap size={13} className="text-amber-500" />
                         <span>Mood scheduling (New)</span>
                       </span>
                       <span className="text-[8px] bg-slate-100 text-slate-400 font-bold px-1.5 py-0.5 rounded-full uppercase">ON</span>
-                    </div>
+                    </button>
 
-                    <div className="py-1 px-2.5 flex items-center justify-between text-xs font-semibold text-slate-600">
+                    <button
+                      onClick={() => handleOpenAIFeatureDetail("procrastination")}
+                      className="w-full py-1.5 px-2.5 rounded-xl flex items-center justify-between text-xs font-semibold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-colors cursor-pointer group text-left"
+                    >
                       <span className="flex items-center gap-2">
-                        <AlertTriangle size={13} />
+                        <AlertTriangle size={13} className="text-rose-500" />
                         <span>Procrastination guard (New)</span>
                       </span>
                       <span className="text-[8px] bg-slate-100 text-slate-400 font-bold px-1.5 py-0.5 rounded-full uppercase">ON</span>
-                    </div>
-
-                    <button
-                      onClick={generateWeeklyReport}
-                      disabled={loadingReport}
-                      className="w-full py-2 px-2.5 rounded-xl text-left text-xs font-semibold flex items-center gap-2 text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-colors cursor-pointer"
-                    >
-                      <Sparkles size={13} className="text-indigo-400" />
-                      <span>{loadingReport ? "Analyzing..." : "Focus report"}</span>
                     </button>
+
+                    <div className="w-full py-1.5 px-2.5 rounded-xl flex items-center justify-between text-xs font-semibold text-slate-600">
+                      <button
+                        onClick={generateWeeklyReport}
+                        disabled={loadingReport}
+                        className="flex items-center gap-2 text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer text-left"
+                      >
+                        <Sparkles size={13} className="text-indigo-400" />
+                        <span>{loadingReport ? "Analyzing..." : "Focus report"}</span>
+                      </button>
+                      <button
+                        onClick={() => handleOpenAIFeatureDetail("focusReport")}
+                        className="p-1 rounded-md hover:bg-slate-100 text-slate-400 hover:text-indigo-600 transition-colors cursor-pointer"
+                        title="Focus report explanation"
+                      >
+                        <Info size={12} className="text-slate-400 hover:text-indigo-500" />
+                      </button>
+                    </div>
 
                     {/* Offline mode Simulator toggler */}
                     <div className="py-2 px-2.5 flex items-center justify-between text-xs font-semibold text-slate-600 border-t border-slate-100 mt-2.5">
@@ -2169,6 +2309,96 @@ export default function App() {
                   >
                     <Trash2 size={13} />
                     <span>Delete Task</span>
+                  </button>
+                </div>
+
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+
+        {/* AI FEATURE EXPLANATION BOTTOM SHEET */}
+        <AnimatePresence>
+          {aiFeatureSheetOpen && selectedAIFeature && (
+            <>
+              {/* Overlay background */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.4 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setAiFeatureSheetOpen(false)}
+                className="absolute inset-0 bg-black/50 z-45"
+              />
+              {/* Bottom Sheet container */}
+              <motion.div
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", damping: 25, stiffness: 220 }}
+                className="absolute bottom-0 left-0 right-0 max-h-[92%] bg-white rounded-t-[32px] z-50 p-5 shadow-2xl border-t border-slate-100 flex flex-col space-y-4 overflow-y-auto"
+              >
+                {/* Drag Handle Bar */}
+                <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto shrink-0" />
+                
+                {/* Header Title */}
+                <div className="flex justify-between items-center shrink-0">
+                  <span className="text-[10px] font-bold text-indigo-500 tracking-wider uppercase">AI Feature Briefing</span>
+                  <button 
+                    onClick={() => setAiFeatureSheetOpen(false)} 
+                    className="p-1 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                {/* Feature info */}
+                <div className="space-y-3.5">
+                  <div className="space-y-1">
+                    <h2 className="text-base font-bold text-slate-800 leading-snug flex items-center gap-2">
+                      <Sparkles size={16} className="text-indigo-500 shrink-0" />
+                      {selectedAIFeature.name}
+                    </h2>
+                    <p className="text-[11px] text-indigo-600 font-medium">{selectedAIFeature.tagline}</p>
+                  </div>
+
+                  {/* Core Description */}
+                  <div className="bg-slate-50 border border-slate-100 p-3.5 rounded-2xl">
+                    <p className="text-[11.5px] text-slate-600 leading-relaxed font-normal whitespace-pre-wrap">
+                      {selectedAIFeature.description}
+                    </p>
+                  </div>
+
+                  {/* How it Works under the hood */}
+                  <div className="space-y-1.5">
+                    <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Protocol Execution</h3>
+                    <p className="text-[11px] text-slate-600 leading-relaxed bg-indigo-50/30 p-3 rounded-xl border border-indigo-100/30 whitespace-pre-wrap">
+                      {selectedAIFeature.howItWorks}
+                    </p>
+                  </div>
+
+                  {/* Value / Benefits list */}
+                  <div className="space-y-2">
+                    <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Core Capabilities</h3>
+                    <ul className="space-y-2">
+                      {selectedAIFeature.benefits.map((benefit, idx) => (
+                        <li key={idx} className="text-[11px] text-slate-600 leading-relaxed flex items-start gap-2">
+                          <div className="w-5 h-5 rounded-full bg-indigo-50 flex items-center justify-center shrink-0 mt-0.5">
+                            <CheckCircle size={10} className="text-indigo-500" />
+                          </div>
+                          <span>{benefit}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                {/* Primary Actions Row */}
+                <div className="pt-2 shrink-0">
+                  <button
+                    onClick={() => setAiFeatureSheetOpen(false)}
+                    className="w-full py-2.5 bg-slate-900 hover:bg-black text-white text-xs font-bold rounded-full shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 text-center"
+                  >
+                    <span>Acknowledge Protocol</span>
                   </button>
                 </div>
 
